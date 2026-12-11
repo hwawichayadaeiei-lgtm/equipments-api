@@ -1,0 +1,97 @@
+@baseUrl = http://localhost:3000
+
+### M1: GET เมนูทั้งหมด
+GET {{baseUrl}}/v2/menus
+
+### M2: GET กรองตามชื่อร้าน
+GET {{baseUrl}}/v2/menus?shop=ร้านตามสั่งป้าแดง
+
+### M3: GET กรองตามราคาสูงสุด
+GET {{baseUrl}}/v2/menus?maxPrice=50
+
+### M4: GET กรองชื่อร้านและราคาพร้อมกัน (ต้องเป็น AND)
+GET {{baseUrl}}/v2/menus?shop=ร้านตามสั่งป้าแดง&maxPrice=50
+
+### M5: GET แบ่งหน้า
+GET {{baseUrl}}/v2/menus?page=1&limit=3
+
+### M6: GET ค้นหาชื่ออาหารแบบไม่สนตัวพิมพ์เล็ก-ใหญ่
+GET {{baseUrl}}/v2/menus/search?q=CHICKEN
+
+### M7: GET ค้นหาจากชื่อร้าน
+GET {{baseUrl}}/v2/menus/search?q=ร้านข้าวมันไก่
+
+### M8: GET เมนูตาม ID
+GET {{baseUrl}}/v2/menus/1
+
+### M9: GET ID ที่ไม่มีอยู่ (คาดหวัง 404)
+GET {{baseUrl}}/v2/menus/999
+
+### M10: POST เพิ่มเมนูใหม่ (คาดหวัง 201)
+POST {{baseUrl}}/v2/menus
+Content-Type: application/json
+
+{
+  "name": "ข้าวไข่เจียว",
+  "shop": "ร้านอาหารทดสอบ",
+  "category": "rice",
+  "price": 40,
+  "spicyLevel": 0
+}
+
+### M11: PATCH แก้ไขเมนู ID 11 (คาดหวัง 200)
+PATCH {{baseUrl}}/v2/menus/11
+Content-Type: application/json
+
+{
+  "price": 45,
+  "spicyLevel": 2
+}
+
+### M12: POST ข้อมูลผิด category (คาดหวัง 400)
+POST {{baseUrl}}/v2/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "pizza",
+  "price": 50,
+  "spicyLevel": 1
+}
+
+### M13: POST ราคาต่ำกว่า 10 (คาดหวัง 400)
+POST {{baseUrl}}/v2/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "rice",
+  "price": 5,
+  "spicyLevel": 1
+}
+
+### M14: POST spicyLevel เกิน 5 (คาดหวัง 400)
+POST {{baseUrl}}/v2/menus
+Content-Type: application/json
+
+{
+  "name": "เมนูทดสอบ",
+  "shop": "ร้านทดสอบ",
+  "category": "rice",
+  "price": 50,
+  "spicyLevel": 6
+}
+
+### M15: GET maxPrice เป็นค่าติดลบ (คาดหวัง 400)
+GET {{baseUrl}}/v2/menus?maxPrice=-1
+
+### M16: GET maxPrice เป็นทศนิยม (คาดหวัง 400)
+GET {{baseUrl}}/v2/menus?maxPrice=10.5
+
+### M17: DELETE ลบเมนู ID 11 (คาดหวัง 204)
+DELETE {{baseUrl}}/v2/menus/11
+
+### M18: GET เมนู ID 11 หลังลบ (คาดหวัง 404)
+GET {{baseUrl}}/v2/menus/11

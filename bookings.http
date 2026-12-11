@@ -1,0 +1,127 @@
+@baseUrl = http://localhost:3000
+
+### B1: GET รายการจองทั้งหมด
+GET {{baseUrl}}/v2/bookings
+
+### B2: GET กรองตามห้อง
+GET {{baseUrl}}/v2/bookings?room=R301
+
+### B3: GET กรองตามวันที่
+GET {{baseUrl}}/v2/bookings?date=2026-12-12
+
+### B4: GET กรองห้องและวันที่พร้อมกัน (AND)
+GET {{baseUrl}}/v2/bookings?room=R301&date=2026-12-12
+
+### B5: GET แบ่งหน้า
+GET {{baseUrl}}/v2/bookings?page=1&limit=3
+
+### B6: GET ค้นหาชื่อผู้จอง ไม่สนตัวพิมพ์เล็ก-ใหญ่
+GET {{baseUrl}}/v2/bookings/search?q=ALICE
+
+### B7: GET ค้นหาชื่อผู้จอง
+GET {{baseUrl}}/v2/bookings/search?q=Charlie
+
+### B8: GET รายการจองตาม ID
+GET {{baseUrl}}/v2/bookings/1
+
+### B9: GET ID ที่ไม่มีอยู่ (คาดหวัง 404)
+GET {{baseUrl}}/v2/bookings/999
+
+### B10: POST เพิ่มรายการจอง (คาดหวัง 201)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "2026-12-20",
+  "startHour": 10,
+  "hours": 2
+}
+
+### B11: PATCH แก้ไขรายการจอง ID 11 (คาดหวัง 200)
+PATCH {{baseUrl}}/v2/bookings/11
+Content-Type: application/json
+
+{
+  "bookedBy": "Updated User",
+  "hours": 3
+}
+
+### B12: POST ห้องไม่ถูกต้อง (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R999",
+  "bookedBy": "Test User",
+  "date": "2026-12-20",
+  "startHour": 10,
+  "hours": 2
+}
+
+### B13: POST วันที่ผิดรูปแบบ (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "20-12-2026",
+  "startHour": 10,
+  "hours": 2
+}
+
+### B14: POST วันที่ไม่มีจริง (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "2026-02-30",
+  "startHour": 10,
+  "hours": 2
+}
+
+### B15: POST startHour ต่ำกว่า 8 (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "2026-12-20",
+  "startHour": 7,
+  "hours": 2
+}
+
+### B16: POST startHour มากกว่า 18 (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "2026-12-20",
+  "startHour": 19,
+  "hours": 2
+}
+
+### B17: POST hours เกิน 4 (คาดหวัง 400)
+POST {{baseUrl}}/v2/bookings
+Content-Type: application/json
+
+{
+  "room": "R301",
+  "bookedBy": "Test User",
+  "date": "2026-12-20",
+  "startHour": 10,
+  "hours": 5
+}
+
+### B18: DELETE ลบรายการจอง ID 11 (คาดหวัง 204)
+DELETE {{baseUrl}}/v2/bookings/11
+
+### B19: GET ID 11 หลังลบ (คาดหวัง 404)
+GET {{baseUrl}}/v2/bookings/11
