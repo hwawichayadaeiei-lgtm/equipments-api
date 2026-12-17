@@ -1,91 +1,107 @@
 
 import { z } from 'zod';
 
-// นำเข้า Zod เพื่อใช้ตรวจสอบความถูกต้องของข้อมูล
-
-// Schema พื้นฐานสำหรับกำหนดรูปแบบและเงื่อนไขของเมนูอาหาร
+// Schema พื้นฐานสำหรับเมนูอาหาร
 const MenuBaseSchema = z.object({
-  // ชื่อเมนู ต้องเป็นข้อความ ตัดช่องว่างหัวท้าย
-  // ต้องมีอย่างน้อย 1 ตัวอักษร และไม่เกิน 120 ตัวอักษร
-  name: z.string().trim().min(1).max(120),
+  name: z.string()
+    .trim()
+    .min(1, 'กรุณาระบุชื่อเมนู')
+    .max(120, 'ชื่อเมนูต้องไม่เกิน 120 ตัวอักษร'),
 
-  // ชื่อร้านอาหาร ต้องเป็นข้อความ ตัดช่องว่างหัวท้าย
-  // ต้องมีอย่างน้อย 1 ตัวอักษร และไม่เกิน 60 ตัวอักษร
-  shop: z.string().trim().min(1).max(60),
+  shop: z.string()
+    .trim()
+    .min(1, 'กรุณาระบุชื่อร้าน')
+    .max(60, 'ชื่อร้านต้องไม่เกิน 60 ตัวอักษร'),
 
-  // ประเภทอาหาร ต้องเป็นหนึ่งใน 4 ประเภทที่กำหนด
-  category: z.enum(['rice', 'noodle', 'drink', 'dessert']),
+  category: z.enum(
+    ['rice', 'noodle', 'drink', 'dessert'],
+    { error: 'ประเภทอาหารไม่ถูกต้อง' },
+  ),
 
-  // ราคาอาหาร ต้องเป็นจำนวนเต็ม ตั้งแต่ 10 ถึง 500 บาท
-  price: z.number().int().min(10).max(500),
+  price: z.number()
+    .int('ราคาต้องเป็นจำนวนเต็ม')
+    .min(10, 'ราคาต้องไม่น้อยกว่า 10')
+    .max(500, 'ราคาต้องไม่เกิน 500'),
 
-  // ระดับความเผ็ด ต้องเป็นจำนวนเต็ม ตั้งแต่ 0 ถึง 5
-  spicyLevel: z.number().int().min(0).max(5),
-})
-  // ไม่อนุญาตให้ส่งฟิลด์อื่นที่ไม่ได้กำหนดไว้
-  .strict();
+  spicyLevel: z.number()
+    .int('ระดับความเผ็ดต้องเป็นจำนวนเต็ม')
+    .min(0, 'ระดับความเผ็ดต้องไม่น้อยกว่า 0')
+    .max(5, 'ระดับความเผ็ดต้องไม่เกิน 5'),
+}).strict();
 
-// Schema สำหรับสร้างเมนูอาหารใหม่
-// ใช้เงื่อนไขเดียวกับ MenuBaseSchema
-export const CreateMenuSchema = MenuBaseSchema;
+// POST: สร้างเมนูใหม่
+export const CreateMenuSchema = MenuBaseSchema.refine(
+  (data) =>
+    (data.category !== 'drink' && data.category !== 'dessert') ||
+    data.spicyLevel === 0,
+  {
+    message: 'เครื่องดื่มและของหวานต้องมี spicyLevel เท่ากับ 0',
+    path: ['spicyLevel'],
+  },
+);
 
-// Schema สำหรับแก้ไขเมนูอาหารด้วย PATCH
+// PATCH: แก้ไขเมนู
 export const UpdateMenuSchema = MenuBaseSchema
-  // ทำให้ทุกฟิลด์เป็น optional สามารถแก้ไขเฉพาะบางฟิลด์ได้
   .partial()
-  // ตรวจสอบว่าต้องส่งข้อมูลมาอย่างน้อย 1 รายการ
+  .strict()
   .refine(
     (data) => Object.keys(data).length > 0,
     {
       message: 'กรุณาระบุข้อมูลที่ต้องการแก้ไขอย่างน้อย 1 รายการ',
     },
+  )
+  .refine(
+    (data) =>
+      data.category === undefined ||
+      (data.category !== 'drink' && data.category !== 'dessert') ||
+      data.spicyLevel === undefined ||
+      data.spicyLevel === 0,
+    {
+      message: 'เครื่องดื่มและของหวานต้องมี spicyLevel เท่ากับ 0',
+      path: ['spicyLevel'],
+    },
   );
 
-// Schema สำหรับตรวจสอบค่าราคาสูงสุดที่ใช้กรองเมนู
+// ตรวจสอบ maxPrice
 const MaxPriceSchema = z.string()
-  // ตรวจสอบว่าต้องเป็นตัวเลขจำนวนเต็มที่ไม่ติดลบ
   .regex(/^\d+$/, 'maxPrice ต้องเป็นจำนวนเต็มที่ไม่ติดลบ')
-
-  // แปลงค่าจากข้อความให้เป็นตัวเลข
   .transform(Number)
-
-  // ตรวจสอบอีกครั้งว่าค่าที่แปลงแล้วเป็นจำนวนเต็มและไม่น้อยกว่า 0
   .pipe(z.number().int().min(0));
 
-// Schema สำหรับกรองเมนูอาหารและแบ่งหน้า
+// GET: กรองเมนูและแบ่งหน้า
 export const QueryMenusSchema = z.object({
-  // กรองเมนูตามชื่อร้าน หากไม่ระบุจะไม่กรองร้าน
-  shop: z.string().trim().min(1).max(60).optional(),
+  category: z.enum(
+    ['rice', 'noodle', 'drink', 'dessert'],
+    { error: 'ประเภทอาหารไม่ถูกต้อง' },
+  ).optional(),
 
-  // กรองเมนูตามราคาสูงสุด หากไม่ระบุจะไม่กรองราคา
   maxPrice: MaxPriceSchema.optional(),
 
-  // หมายเลขหน้า ต้องเป็นจำนวนเต็มและไม่น้อยกว่า 1
-  // แปลงค่าจากข้อความเป็นตัวเลข และกำหนดค่าเริ่มต้นเป็น 1
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number()
+    .int('page ต้องเป็นจำนวนเต็ม')
+    .min(1, 'page ต้องไม่น้อยกว่า 1')
+    .default(1),
 
-  // จำนวนข้อมูลต่อหน้า ต้องอยู่ระหว่าง 1 ถึง 50
-  // กำหนดค่าเริ่มต้นเป็น 10
-  limit: z.coerce.number().int().min(1).max(50).default(10),
-});
+  limit: z.coerce.number()
+    .int('limit ต้องเป็นจำนวนเต็ม')
+    .min(1, 'limit ต้องไม่น้อยกว่า 1')
+    .max(50, 'limit ต้องอยู่ระหว่าง 1 ถึง 50')
+    .default(10),
+}).strict();
 
-// Schema สำหรับค้นหาเมนูอาหารจากคำค้นหา
+// GET /search: ค้นหาเมนู
 export const SearchMenusSchema = z.object({
-  // คำค้นหาต้องเป็นข้อความ ตัดช่องว่างหัวท้าย และห้ามเป็นค่าว่าง
-  q: z.string().trim().min(1, 'กรุณาระบุคำค้นหา'),
-});
+  q: z.string()
+    .trim()
+    .min(1, 'กรุณาระบุคำค้นหา q'),
+}).strict();
 
-// สร้าง Type จาก Schema ด้วย z.infer
-// เพื่อให้ Controller และ Service นำไปใช้กำหนดรูปแบบข้อมูล
-
-// Type สำหรับข้อมูลที่ใช้สร้างเมนูใหม่
+// Types
 export type CreateMenuDto = z.infer<typeof CreateMenuSchema>;
-
-// Type สำหรับข้อมูลที่ใช้แก้ไขเมนู
 export type UpdateMenuDto = z.infer<typeof UpdateMenuSchema>;
-
-// Type สำหรับข้อมูลที่ใช้กรองและแบ่งหน้า
 export type QueryMenusDto = z.infer<typeof QueryMenusSchema>;
-
-// Type สำหรับข้อมูลที่ใช้ค้นหาเมนู
 export type SearchMenusDto = z.infer<typeof SearchMenusSchema>;
+
+
+
+

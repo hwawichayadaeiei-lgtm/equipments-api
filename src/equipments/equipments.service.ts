@@ -1,135 +1,163 @@
 
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 
-// นำเข้าข้อมูลอุปกรณ์เริ่มต้นจากไฟล์ equipments.data.ts
-import { equipments } from './equipments.data.js';
-import type { Equipment } from './equipments.data.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
-// นำเข้า Type สำหรับตรวจสอบข้อมูลที่รับเข้ามา
-import type {
-  CreateEquipmentDto,
-  UpdateEquipmentDto,
-  QueryEquipmentsDto,
+import {
+  CreateEquipmentSchema,
+  type CreateEquipmentDto,
+  type UpdateEquipmentDto,
+  type QueryEquipmentsDto,
 } from './equipments.schema.js';
 
-// กำหนดให้คลาสนี้สามารถนำไปใช้งานผ่านระบบ Dependency Injection ของ NestJS ได้
 @Injectable()
 export class EquipmentsService {
+  constructor(private readonly prisma: PrismaService) {}
 
-  // GET /v1/equipments
-  // แสดงรายการอุปกรณ์ทั้งหมด สามารถกรองข้อมูลและแบ่งหน้าได้
-  findAll(query: QueryEquipmentsDto) {
-
-    // กรองข้อมูลตาม type และ status
-    const filtered = equipments.filter((item) => {
-
-      // ตรวจสอบว่า type ตรงกับที่ผู้ใช้ระบุหรือไม่
-      // ถ้าไม่ได้ระบุ type จะถือว่าผ่านเงื่อนไข
-      const matchType = !query.type || item.type === query.type;
-
-      // ตรวจสอบว่า status ตรงกับที่ผู้ใช้ระบุหรือไม่
-      // ถ้าไม่ได้ระบุ status จะถือว่าผ่านเงื่อนไข
-      const matchStatus = !query.status || item.status === query.status;
-
-      // ต้องผ่านทั้งสองเงื่อนไข (AND) จึงจะแสดงข้อมูล
-      return matchType && matchStatus;
-    });
-
-    // คำนวณตำแหน่งเริ่มต้นของข้อมูลตามหมายเลขหน้า
-    const start = (query.page - 1) * query.limit;
-
-    // เลือกข้อมูลตามจำนวนที่กำหนดใน limit
-    const data = filtered.slice(start, start + query.limit);
-
-    // ส่งข้อมูลพร้อมรายละเอียดการแบ่งหน้ากลับไป
+  // แปลง Decimal จาก Prisma ให้เป็น number
+  private formatEquipment<T extends { pricePerDay: unknown }>(
+    equipment: T,
+  ) {
     return {
-      data,
+      ...equipment,
+      pricePerDay: Number(equipment.pricePerDay),
+    };
+  }
+
+  // GET /v2/equipments
+  async findAll(query: QueryEquipmentsDto) {
+    const where = {
+      ...(query.category && { category: query.category }),
+      ...(query.type && { type: query.type }),
+      ...(query.status && { status: query.status }),
+    };
+
+    const skip = (query.page - 1) * query.limit;
+
+    const [equipments, total] = await Promise.all([
+      this.prisma.equipment.findMany({
+        where,
+        skip,
+        take: query.limit,
+        orderBy: { id: 'asc' },
+      }),
+      this.prisma.equipment.count({ where }),
+    ]);
+
+    return {
+      data: equipments.map((item) => this.formatEquipment(item)),
       meta: {
-        page: query.page, // หน้าปัจจุบัน
-        limit: query.limit, // จำนวนข้อมูลต่อหน้า
-        total: filtered.length, // จำนวนข้อมูลทั้งหมดหลังกรอง
-        totalPages: Math.ceil(filtered.length / query.limit), // จำนวนหน้าทั้งหมด
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
       },
     };
   }
 
-  // GET /v1/equipments/search?q=Canon
-  // ค้นหาอุปกรณ์จากชื่อ โดยไม่สนใจตัวพิมพ์ใหญ่หรือตัวพิมพ์เล็ก
-  search(q: string) {
+  // GET /v2/equipments/search?q=Canon
+  async search(q: string) {
+    const keyword = q.trim();
 
-    // ตัดช่องว่างด้านหน้าและด้านหลัง แล้วเปลี่ยนคำค้นหาเป็นตัวพิมพ์เล็ก
-    const keyword = q.trim().toLowerCase();
+    const equipments = await this.prisma.equipment.findMany({
+      where: {
+        name: { contains: keyword },
+      },
+      orderBy: { id: 'asc' },
+    });
 
-    // ค้นหารายการที่ชื่ออุปกรณ์มีคำค้นหาที่ระบุ
-    return equipments.filter((item) =>
-      item.name.toLowerCase().includes(keyword),
-    );
+    return equipments.map((item) => this.formatEquipment(item));
   }
 
-  // GET /v1/equipments/:id
-  // ค้นหาอุปกรณ์จาก ID
-  findOne(id: number) {
+  // GET /v2/equipments/:id
+  async findOne(id: number) {
+    const equipment = await this.prisma.equipment.findUnique({
+      where: { id },
+    });
 
-    // ค้นหาอุปกรณ์ที่มี ID ตรงกับค่าที่ระบุ
-    const equipment = equipments.find((item) => item.id === id);
-
-    // ถ้าไม่พบข้อมูล ให้แจ้งข้อผิดพลาด 404 Not Found
     if (!equipment) {
       throw new NotFoundException(`ไม่พบอุปกรณ์ ID ${id}`);
     }
 
-    // ส่งข้อมูลอุปกรณ์ที่ค้นพบกลับไป
-    return equipment;
+    return this.formatEquipment(equipment);
   }
 
-  // POST /v1/equipments
-  // เพิ่มอุปกรณ์ใหม่
-  create(body: CreateEquipmentDto) {
+  // POST /v2/equipments
+  async create(body: CreateEquipmentDto) {
+    const equipment = await this.prisma.equipment.create({
+      data: body,
+    });
 
-    // สร้างข้อมูลอุปกรณ์ใหม่ และกำหนด ID ต่อจาก ID สูงสุดที่มีอยู่
-    const newEquipment: Equipment = {
-      id: Math.max(0, ...equipments.map((item) => item.id)) + 1,
-      name: body.name, // ชื่ออุปกรณ์
-      type: body.type, // ประเภทอุปกรณ์
-      status: body.status, // สถานะอุปกรณ์
-      pricePerDay: body.pricePerDay, // ราคาเช่าต่อวัน
-      year: body.year, // ปีของอุปกรณ์
+    return this.formatEquipment(equipment);
+  }
+
+  // PATCH /v2/equipments/:id
+  async update(id: number, body: UpdateEquipmentDto) {
+    const existing = await this.prisma.equipment.findUnique({
+      where: { id },
+    });
+
+    if (!existing) {
+      throw new NotFoundException(`ไม่พบอุปกรณ์ ID ${id}`);
+    }
+
+    // เลือกเฉพาะฟิลด์ที่อยู่ใน CreateEquipmentSchema
+    // ไม่รวม id จากฐานข้อมูล
+    const merged = {
+      name: existing.name,
+      assetCode: existing.assetCode,
+      category: existing.category,
+      stock: existing.stock,
+      type: existing.type,
+      status: existing.status,
+      pricePerDay: Number(existing.pricePerDay),
+      year: existing.year,
+      ...body,
     };
 
-    // เพิ่มอุปกรณ์ใหม่ลงใน Array
-    equipments.push(newEquipment);
+    // ตรวจสอบข้อมูลทั้งหมดหลังรวมข้อมูลเดิมกับข้อมูลใหม่
+    const result = CreateEquipmentSchema.safeParse(merged);
 
-    // ส่งข้อมูลอุปกรณ์ที่เพิ่มแล้วกลับไป
-    return newEquipment;
+    if (!result.success) {
+      const errors = result.error.issues.map((issue) => ({
+        field:
+          issue.path.length > 0
+            ? issue.path.join('.')
+            : 'body',
+        message: issue.message,
+      }));
+
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'ข้อมูลที่ส่งมาไม่ถูกต้อง',
+        errors,
+      });
+    }
+
+    const equipment = await this.prisma.equipment.update({
+      where: { id },
+      data: body,
+    });
+
+    return this.formatEquipment(equipment);
   }
 
-  // PATCH /v1/equipments/:id
-  // แก้ไขข้อมูลอุปกรณ์ตาม ID
-  update(id: number, body: UpdateEquipmentDto) {
+  // DELETE /v2/equipments/:id
+  async remove(id: number): Promise<void> {
+    const existing = await this.prisma.equipment.findUnique({
+      where: { id },
+    });
 
-    // ค้นหาอุปกรณ์ก่อนแก้ไข ถ้าไม่พบจะเกิดข้อผิดพลาด 404
-    const equipment = this.findOne(id);
+    if (!existing) {
+      throw new NotFoundException(`ไม่พบอุปกรณ์ ID ${id}`);
+    }
 
-    // นำข้อมูลใหม่มาแทนที่เฉพาะฟิลด์ที่ส่งมา
-    Object.assign(equipment, body);
-
-    // ส่งข้อมูลหลังแก้ไขกลับไป
-    return equipment;
-  }
-
-  // DELETE /v1/equipments/:id
-  // ลบอุปกรณ์ตาม ID
-  remove(id: number): void {
-
-    // ค้นหาอุปกรณ์ที่ต้องการลบก่อน
-    const equipment = this.findOne(id);
-
-    // หาตำแหน่งของอุปกรณ์ใน Array
-    const index = equipments.indexOf(equipment);
-
-    // ลบข้อมูลออกจาก Array จำนวน 1 รายการ
-    equipments.splice(index, 1);
+    await this.prisma.equipment.delete({
+      where: { id },
+    });
   }
 }
-
-

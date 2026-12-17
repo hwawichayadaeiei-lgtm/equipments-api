@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -10,6 +11,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import { BookingsService } from './bookings.service.js';
 
@@ -31,7 +33,7 @@ import type {
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
-  // GET /v2/bookings แสดงรายการจองและกรองข้อมูล
+  // GET /v2/bookings แสดงรายการจอง กรองข้อมูล และแบ่งหน้า
   @Get()
   findAll(
     @Query(new ZodValidationPipe(QueryBookingsSchema))

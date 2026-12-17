@@ -10,6 +10,9 @@ async function bootstrap() {
     type: VersioningType.URI,
   });
 
+  // เปิดใช้งาน Shutdown Hooks
+  app.enableShutdownHooks();
+
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();

@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -10,10 +11,10 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
-import { MenusService } from './menus.service.js';
 
-// นำเข้า Schema สำหรับตรวจสอบข้อมูล
+import { MenusService } from './menus.service.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
+
 import {
   CreateMenuSchema,
   UpdateMenuSchema,
@@ -21,7 +22,6 @@ import {
   SearchMenusSchema,
 } from './menus.schema.js';
 
-// นำเข้า Type แยกต่างหากตามข้อกำหนดของ TypeScript
 import type {
   CreateMenuDto,
   UpdateMenuDto,
@@ -33,7 +33,7 @@ import type {
 export class MenusController {
   constructor(private readonly menusService: MenusService) {}
 
-  // GET /v2/menus รองรับการกรองร้านค้าและราคาสูงสุด
+  // GET /v2/menus แสดงรายการเมนู กรองข้อมูล และแบ่งหน้า
   @Get()
   findAll(
     @Query(new ZodValidationPipe(QueryMenusSchema))
@@ -42,7 +42,7 @@ export class MenusController {
     return this.menusService.findAll(query);
   }
 
-  // GET /v2/menus/search?q= ค้นหาชื่ออาหารและชื่อร้าน
+  // GET /v2/menus/search?q= ค้นหาจากชื่อเมนูหรือชื่อร้าน
   @Get('search')
   search(
     @Query(new ZodValidationPipe(SearchMenusSchema))

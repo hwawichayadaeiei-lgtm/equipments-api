@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum EquipmentType {
+  camera
+  laptop
+  sensor
+  projector
+}
+
+enum EquipmentStatus {
+  available
+  borrowed
+  repair
+}
+
+enum MenuCategory {
+  rice
+  noodle
+  drink
+  dessert
+}
+
+model Book {
+  id        Int      @id @default(autoincrement())
+  title     String   @db.VarChar(150)
+  author    String   @db.VarChar(100)
+  category  String   @db.VarChar(30)
+  price     Decimal  @db.Decimal(10, 2)
+  year      Int
+  isbn      String?  @unique @db.VarChar(17)
+  stock     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@map("books")
+}
+
+
+
+model Equipment {
+  id          Int             @id @default(autoincrement())
+  name        String          @db.VarChar(120)
+  assetCode   String         @unique @db.VarChar(20)
+  category    String          @db.VarChar(30)
+  stock       Int             @default(0)
+  type        EquipmentType
+  status      EquipmentStatus
+  pricePerDay Decimal         @db.Decimal(10, 2)
+  year        Int
+
+  @@map("equipments")
+}
+
+
+
+model Menu {
+  id         Int          @id @default(autoincrement())
+  name       String       @db.VarChar(120)
+  shop       String       @db.VarChar(60)
+  category   MenuCategory
+  price      Decimal      @db.Decimal(10, 2)
+  spicyLevel Int
+
+  @@map("menus")
+}

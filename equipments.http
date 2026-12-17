@@ -46,7 +46,7 @@ Content-Type: application/json
 }
 
 ### 11. DELETE ลบอุปกรณ์ ID 11
-DELETE {{baseUrl}}/11
+DELETE {{baseUrl}}//5
 
 ### 12. ทดสอบข้อมูลผิด: ประเภทอุปกรณ์ไม่ถูกต้อง
 GET {{baseUrl}}?type=phone

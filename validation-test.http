@@ -1,0 +1,65 @@
+@baseUrl = http://localhost:3000/validation-test
+
+### 1. ข้อมูลถูกต้อง (ต้องได้ 201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบ ValidationPipe",
+  "price": 450
+}
+
+### 2. title เป็นตัวเลข (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": 123,
+  "price": 450
+}
+
+### 3. title เป็นข้อความว่าง (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "price": 450
+}
+
+### 4. price เป็นข้อความ (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบราคา",
+  "price": "450"
+}
+
+### 5. price ติดลบ (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบราคา",
+  "price": -100
+}
+
+### 6. price เกิน 10000 (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบราคา",
+  "price": 15000
+}
+
+### 7. ส่งฟิลด์ส่วนเกิน (ต้องถูกตัดออก)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบ whitelist",
+  "price": 450,
+  "extra": "ไม่ควรปรากฏในผลลัพธ์"
+}

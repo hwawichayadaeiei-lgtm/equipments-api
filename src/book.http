@@ -1,0 +1,143 @@
+
+@baseUrl = http://localhost:3000/v1/books
+
+### 1. แสดงรายการหนังสือ (Pagination)
+GET {{baseUrl}}?page=1&limit=5
+
+### 2. ค้นหาหนังสือจากชื่อเรื่องหรือชื่อผู้แต่ง
+GET {{baseUrl}}/search?q=computer
+
+### 3. เพิ่มหนังสือใหม่
+# @name createBook
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "สถาปัตยกรรมระบบฝั่งเซิร์ฟเวอร์",
+  "author": "อรรถวิท ชังคมานนท์",
+  "category": "programming",
+  "price": 450,
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 2
+}
+
+### 4. ทดสอบ ISBN ซ้ำ (ต้องได้ 409)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "สถาปัตยกรรมระบบฝั่งเซิร์ฟเวอร์",
+  "author": "อรรถวิท ชังคมานนท์",
+  "category": "programming",
+  "price": 450,
+  "year": 2569,
+  "isbn": "9780000000001",
+  "stock": 2
+}
+
+### 5. ทดสอบส่ง price เป็นข้อความ (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบราคา",
+  "author": "นักศึกษาทดสอบ",
+  "category": "programming",
+  "price": "450",
+  "year": 2569
+}
+
+### 6. อ่านหนังสือจาก ID ที่สร้างจริง
+GET {{baseUrl}}/{{createBook.response.body.$.id}}
+
+### 7. แก้ไขราคาและจำนวนสินค้า
+PATCH {{baseUrl}}/{{createBook.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "price": 460,
+  "stock": 3
+}
+
+### 8. อ่านข้อมูลหลังแก้ไข
+GET {{baseUrl}}/{{createBook.response.body.$.id}}
+
+### 9. ทดสอบ ID ที่ไม่ใช่ตัวเลข (ต้องได้ 400)
+GET {{baseUrl}}/abc
+
+### 10. ทดสอบ GET ID ที่ไม่มีอยู่ (ต้องได้ 404)
+GET {{baseUrl}}/99999
+
+### 11. ทดสอบ PATCH ID ที่ไม่มีอยู่ (ต้องได้ 404)
+PATCH {{baseUrl}}/99999
+Content-Type: application/json
+
+{
+  "price": 460
+}
+
+### 12. ทดสอบ DELETE ID ที่ไม่มีอยู่ (ต้องได้ 404)
+DELETE {{baseUrl}}/99999
+
+### 13. ทดสอบค้นหาตามหมวดหมู่
+GET {{baseUrl}}?category=programming&page=1&limit=5
+
+### 14. ลบหนังสือที่สร้างไว้
+DELETE {{baseUrl}}/{{createBook.response.body.$.id}}
+
+### 15. ตรวจสอบว่าลบแล้วจริง (ต้องได้ 404)
+GET {{baseUrl}}/{{createBook.response.body.$.id}}
+
+
+### 16. ทดสอบชื่อหนังสือว่าง (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "   ",
+  "author": "นักศึกษาทดสอบ",
+  "category": "programming",
+  "price": 250,
+  "year": 2568
+}
+
+### 17. ทดสอบราคาติดลบ (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบราคาติดลบ",
+  "author": "นักศึกษาทดสอบ",
+  "category": "programming",
+  "price": -100,
+  "year": 2568
+}
+
+### 18. ทดสอบ Category ไม่ถูกต้อง (ต้องได้ 400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "ทดสอบหมวดหมู่",
+  "author": "นักศึกษาทดสอบ",
+  "category": "unknown",
+  "price": 250,
+  "year": 2568
+}
+
+### 19. ทดสอบ page เป็นข้อความ (ต้องได้ 400)
+GET {{baseUrl}}?page=abc&limit=5
+
+### 20. ทดสอบ limit เกิน 50 (ต้องได้ 400)
+GET {{baseUrl}}?page=1&limit=100
+
+### 21. ทดสอบไม่ส่งคำค้น q (ต้องได้ 400)
+GET {{baseUrl}}/search
+
+### 22. ทดสอบ Update โดยไม่ส่งข้อมูล (ต้องได้ 400)
+PATCH {{baseUrl}}/1
+Content-Type: application/json
+
+{}
+
